@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Ingestas — Cines Babel · v1.18</title>
+  <title>Ingestas — Cines Babel · v1.20</title>
   <link rel="icon" href="icon.png?v=2"/>
   <link rel="apple-touch-icon" href="icon.png?v=2"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
@@ -561,6 +561,64 @@
     .btn-remove:hover { color: #ef4444; background: rgba(239,68,68,0.08); }
 
     /* ── ADD ROW ── */
+    /* ── ARRASTRAR PARA ORDENAR (v1.20, traído de Ingestas Mostra) ── */
+    tbody td.drag-cell { width: 26px; padding: 7px 0 7px 8px; }
+    .drag-handle {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 20px; height: 28px; border-radius: 6px;
+      color: var(--text3); cursor: grab;
+      touch-action: none;  /* en móvil, el dedo arrastra la fila en vez de hacer scroll */
+      transition: color 0.15s, background 0.15s;
+    }
+    .drag-handle:hover { color: var(--text2); background: var(--surface2); }
+    .drag-handle svg { display: block; pointer-events: none; }
+    body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select: none !important; }
+    body.is-dragging .popover { display: none; }
+
+    /* Hueco que deja la fila mientras se arrastra: marca dónde caerá */
+    tbody tr.main-row.drag-placeholder td {
+      background: var(--accent-dim) !important;
+      border-top: 2px dashed var(--accent);
+      border-bottom: 2px dashed var(--accent);
+      color: transparent;
+    }
+    tbody tr.main-row.drag-placeholder td > * { visibility: hidden; }
+    .card-m.drag-placeholder { border: 2px dashed var(--accent); background: var(--accent-dim); }
+    .card-m.drag-placeholder > * { visibility: hidden; }
+
+    /* Copia de la fila que va pegada al cursor */
+    .drag-ghost {
+      position: fixed; z-index: 1000; pointer-events: none;
+      border-radius: 12px; overflow: hidden;
+      background: var(--surface); border: 2px solid var(--accent);
+      box-shadow: 0 18px 44px rgba(0,0,0,0.22), 0 4px 12px rgba(0,0,0,0.12);
+      transform: scale(1.01) rotate(-0.4deg); opacity: 0.97;
+    }
+    .drag-ghost table { table-layout: fixed; width: 100%; border-collapse: collapse; }
+    .drag-ghost tr { background: var(--surface) !important; }
+    .drag-ghost .drag-handle { color: var(--accent); }
+    .drag-ghost.card-m { border-radius: 14px; }
+
+    /* Asa en la tarjeta móvil */
+    .card-m-drag {
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 2px 0 4px; background: var(--surface2); flex-shrink: 0;
+    }
+    .card-m-drag .drag-handle { width: 26px; height: 36px; }
+
+    /* Botón de orden alfabético. Mientras está activo no se puede arrastrar,
+       así que las asas se esconden. */
+    .btn-orden {
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+      font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.72rem; font-weight: 700;
+      color: var(--text2); background: var(--surface);
+      border: 1.5px solid var(--border); border-radius: 10px; padding: 8px 14px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .btn-orden:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-orden.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(63,127,240,0.3); }
+    body.orden-auto .drag-handle { visibility: hidden; }
+
     .btn-add-row {
       display: inline-flex; align-items: center; gap: 6px;
       font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.72rem; font-weight: 700;
@@ -723,10 +781,12 @@
       }
       .header-right::-webkit-scrollbar { display: none; }
       .btn-config, .btn-save, .btn-help, .theme-toggle { flex-shrink: 0; }
-      .search-wrap { padding: 8px 12px; gap: 6px; }
+      .search-wrap { padding: 8px 12px; gap: 6px; flex-wrap: wrap; }
       .search-inner { max-width: 100%; flex: 1; transition: all 0.2s; }
       .btn-add-row { order: 3; width: 100%; justify-content: center; margin-top: 0; }
       .search-wrap.focused .btn-add-row { display: none; }
+      .btn-orden { order: 3; width: 100%; justify-content: center; }
+      .search-wrap.focused .btn-orden { display: none; }
       .search-wrap.focused .search-count { display: none; }
       .search-wrap.focused .btn-clear { display: none; }
       .search-wrap.focused .search-input { font-size: 1rem; }
@@ -929,6 +989,8 @@
     </div>
     <span class="search-count" id="searchCount" style="display:none;"></span>
     <button class="btn-clear" id="clearSearch" onclick="clearSearch()" style="display:none;">✕ Limpiar</button>
+    <button class="btn-orden" id="btnOrdenAlfa" onclick="setModoOrden('alfa')"
+      title="Ordena la lista por título, de la A a la Z. Vuelve a pulsar para el orden manual.">A–Z Alfabético</button>
     <button class="btn-add-row" onclick="manualAddRow()">+ Añadir fila</button>
   </div>
 
@@ -965,6 +1027,7 @@
     <table>
       <thead>
         <tr>
+          <th style="width:26px;padding:11px 0;"></th>
           <th style="width:38px" class="center"></th>
           <th style="width:18px"></th>
           <th class="center" style="width:66px">Soporte</th>
@@ -1006,6 +1069,22 @@
         <div class="help-section-title">¿Para qué sirve esta lista?</div>
         <p>Esta herramienta permite llevar el control de las ingestas de películas en Cines Babel. Cada fila representa una película recibida, e indica en qué salas ha sido copiada y su estado actual.</p>
         <p>Los datos se sincronizan con Supabase, lo que permite que todos los ordenadores del cine vean la misma información en tiempo real.</p>
+      </div>
+
+      <div class="help-section">
+        <div class="help-section-title">Ordenar la lista</div>
+        <div class="help-row">
+          <span style="font-size:0.82rem;margin-top:1px;">⠿</span>
+          <span>Agarra una película por los <strong style="color:var(--text);">puntitos</strong> de su izquierda y arrástrala arriba o abajo; suéltala donde quieras. Sirve, por ejemplo, para bajar una película que ha llegado con mucha antelación, o para subir una que lleva tiempo en la lista pero sigue esta semana. Si llegas al borde de la pantalla, la lista se desplaza sola. En el móvil, los puntitos están a la izquierda de cada tarjeta.</span>
+        </div>
+        <div class="help-row">
+          <span style="font-size:0.82rem;margin-top:1px;">🔢</span>
+          <span>El orden se guarda en Supabase, así que todos los ordenadores ven el mismo. Las películas nuevas entran arriba del todo; luego puedes arrastrarlas a su sitio. Las que nunca se han movido siguen ordenadas por fecha de llegada, como siempre.</span>
+        </div>
+        <div class="help-row">
+          <span style="font-size:0.66rem;margin-top:2px;font-weight:800;color:var(--text);">A–Z</span>
+          <span><strong style="color:var(--text);">Alfabético</strong> — El botón junto a «+ Añadir fila» ordena la lista por título, sin distinguir mayúsculas ni tildes. Mientras está activo no se puede arrastrar; al volver a pulsarlo vuelve tu orden manual tal cual. Solo cambia la vista de este ordenador y se recuerda en él.</span>
+        </div>
       </div>
 
       <div class="help-section">
@@ -1084,8 +1163,8 @@
         </div>
 
         <div class="help-row" style="margin-top:10px;">
-          <span class="help-kbd">60s</span>
-          <span><strong style="color:var(--text);">Autoguardado</strong> — Si no guardas manualmente, los cambios se sincronizan automáticamente tras 60 segundos de inactividad. Mientras haya cambios pendientes (punto naranja), la lista no se recargará desde el servidor para no perder tu trabajo. Una vez guardado, se sincroniza con otros ordenadores cada 10 segundos.</span>
+          <span class="help-kbd">10s</span>
+          <span><strong style="color:var(--text);">Autoguardado</strong> — Si no guardas manualmente, los cambios se guardan solos 10 segundos después del último cambio. Mientras haya cambios pendientes (punto naranja), la lista no se recargará desde el servidor para no perder tu trabajo. Los cambios de otros dispositivos llegan al instante; si la conexión en tiempo real falla, la lista se recarga cada 15 segundos.</span>
         </div>
 
         <div class="help-row" style="margin-top:10px;">
@@ -1114,7 +1193,9 @@
       <!-- BACKUP -->
       <div class="help-section">
         <div class="help-section-title">💾 Copia de seguridad</div>
-        <p>Exporta todos los datos actuales a un archivo JSON. Guárdalo como copia de seguridad local. Para restaurar, importa el archivo y los datos se cargarán en la herramienta.</p>
+        <p><strong style="color:var(--text);">Exportar</strong> descarga ahora mismo una copia de toda la lista en un archivo <code>.json</code>.</p>
+        <p style="margin-top:8px;"><strong style="color:var(--text);">Copia automática:</strong> el ordenador de Taquilla 1 guarda además una copia cada lunes, sin que nadie tenga que hacer nada, en la carpeta <em>Copias Ingestas → copias</em>. Si ese día está apagado, la copia se hace en cuanto se encienda.</p>
+        <p style="margin-top:8px;"><strong style="color:var(--text);">Importar</strong> restaura la lista a como estaba en una copia (manual o automática). Cambia la lista en <strong style="color:var(--text);">todos los dispositivos</strong>, por eso pide confirmación y, antes de tocar nada, descarga una copia del estado actual por si te equivocas de archivo.</p>
         <div style="display:flex;gap:12px;margin-top:12px;">
           <button onclick="exportBackup()" class="btn-secondary" style="flex:1;font-size:0.68rem;padding:9px 16px;">↓ Exportar datos</button>
           <label style="flex:1;">
@@ -1129,7 +1210,7 @@
       <!-- CRÉDITOS -->
       <div class="help-credits">
         <strong>Lista de Ingestas — Cines Babel</strong><br>
-        Versión actual: <strong>v1.18</strong><br>
+        Versión actual: <strong>v1.20</strong><br>
         Diseño y desarrollo por <strong>Pablo Goitia</strong>
       </div>
 
@@ -1175,7 +1256,7 @@
 <div class="toast" id="toast"></div>
 <div class="popover" id="popover"></div>
 
-<footer>v1.18 · Diseño por Pablo Goitia</footer>
+<footer>v1.20 · Diseño por Pablo Goitia</footer>
 
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1436,7 +1517,10 @@ function setupRealtime() {
     .channel("peliculas-changes")
     .on("postgres_changes", { event: "*", schema: "public", table: "peliculas" }, (payload) => {
       realtimeConnected = true;
-      if (hasPendingChanges) return;
+      // Con cambios sin guardar, o con una fila agarrada, no se toca nada:
+      // redibujar soltaría la fila a mitad de arrastre. La recarga de los
+      // 15 s lo recoge después.
+      if (hasPendingChanges || drag) return;
       handleRealtimeChange(payload);
     })
     .subscribe((status) => {
@@ -1449,7 +1533,7 @@ function setupRealtime() {
 
   // Polling fallback every 15s in case realtime is not working
   setInterval(() => {
-    if (!hasPendingChanges) loadFromSheets();
+    if (!hasPendingChanges && !drag) loadFromSheets();
   }, 15000);
 }
 
@@ -1506,6 +1590,7 @@ function mapSupabaseRow(r) {
     proj:         r.proj          || [0,0,0,0,0],
     projErr:      r.projerr       || ["","","","",""],
     date:         r.date          || null,
+    orden:        typeof r.orden === "number" ? r.orden : null,
     isEmpty:      false,
   });
 }
@@ -1595,7 +1680,7 @@ const ENC_STATES = [
 // Versión de la herramienta. Se usa al exportar la copia de seguridad.
 // OJO: al subir de versión hay que cambiarla también en el <title> de
 // arriba, en los créditos del modal de ayuda y en el pie de página.
-const APP_VERSION = "v1.18";
+const APP_VERSION = "v1.20";
 
 // Estados de una sala (S1-S5):
 //   0 rojo     → No copiado
@@ -1650,6 +1735,8 @@ function migrateRow(row) {
   if (row.fmt2OtroText === undefined) row.fmt2OtroText = "";
   if (row.projErr === undefined) row.projErr = ["","","","",""];
   if (row.distribuidora === undefined) row.distribuidora = "";
+  // v1.20: posición manual en la lista (null = nunca se ha movido)
+  if (typeof row.orden !== "number") row.orden = null;
 
   // Migración v1.16 → v1.17:
   // Antes el azul (estado 3) significaba "Error" y llevaba nota.
@@ -1746,6 +1833,7 @@ function rowToRecord(r) {
     proj:         r.proj         || [0,0,0,0,0],
     projerr:      r.projErr      || ["","","","",""],
     date:         r.date         || new Date().toISOString(),
+    orden:        typeof r.orden === "number" ? r.orden : null,
   };
 }
 
@@ -1804,9 +1892,11 @@ async function syncToSheets() {
 
     saveLocal();
     setSyncStatus("synced", "Guardado ✓");
+    return true;   // la usa importBackup() para saber si la restauración llegó a Supabase
   } catch(e) {
     setSyncStatus("error", "Error al guardar");
     showToast("⚠ No se pudo guardar en Supabase. Datos guardados localmente.");
+    return false;
   }
 }
 
@@ -1816,7 +1906,7 @@ async function syncToSheets() {
 // Si Supabase no está disponible, usa los datos del localStorage.
 async function loadFromSheets() {
   if (!supabaseUrl || !supabaseKey) { loadLocal(); return; }
-  if (hasPendingChanges) return;
+  if (hasPendingChanges || drag) return;
   setSyncStatus("syncing", "Cargando…");
   try {
     const res = await fetch(`${supabaseUrl}/rest/v1/peliculas?select=*&order=date.desc`, {
@@ -1827,6 +1917,9 @@ async function loadFromSheets() {
     });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
+    // Si mientras llegaba la respuesta alguien ha empezado a arrastrar o a
+    // cambiar algo, no se pisa: la siguiente recarga lo traerá.
+    if (hasPendingChanges || drag) { setSyncStatus("synced", "Conectado ✓"); return; }
     if (Array.isArray(data)) {
       const mapped = data.map(mapSupabaseRow);
       rows   = deduplicateRows(mapped);
@@ -1882,13 +1975,302 @@ function addEmptyRow() {
   });
 }
 
-// Devuelve las filas ordenadas: primero las vacías, luego las rellenas
-// ordenadas por fecha de entrada (más reciente primero).
+// ═══════════════════════════════════════════════════════════════════════════
+// ORDEN DE LA LISTA (v1.20, traído de Ingestas Mostra)
+//
+// Cada película tiene un número "orden": cuanto más pequeño, más arriba.
+// Al arrastrar una fila solo cambia el SUYO, que queda a medio camino entre
+// sus nuevas vecinas (entre 3 y 4 → 3,5). Así se guarda una sola película
+// y no se pisa lo que otro ordenador esté cambiando a la vez.
+//
+// Las películas que nunca se han movido (orden = null) se colocan por fecha
+// de llegada, la más nueva arriba, igual que antes de la v1.20. Todos los
+// ordenadores calculan lo mismo, así que todos ven el mismo orden.
+// ═══════════════════════════════════════════════════════════════════════════
+
+function sortKey(row) {
+  if (typeof row.orden === "number") return row.orden;
+  // Sin orden propio: por fecha. Se usan segundos en negativo para que las
+  // más nuevas tengan el número más pequeño (= más arriba).
+  return -(Date.parse(row.date) || 0) / 1000;
+}
+
+// Orden para una película que se acaba de crear: arriba del todo.
+function ordenParaNueva() {
+  const keys = rows.filter(r => !r.isEmpty).map(sortKey);
+  return keys.length ? Math.floor(Math.min(...keys)) - 1 : 0;
+}
+
+// Pasa una fila vacía ("Nueva película…") a película de verdad.
+// Se usa al escribir el título o al pulsar uno de sus botones.
+function activarFila(row) {
+  row.orden   = ordenParaNueva();
+  row.isEmpty = false;
+  row.date    = new Date().toISOString();
+  if (!rows.some(r => r.isEmpty)) addEmptyRow();
+}
+
+function compararManual(a, b) {
+  return (sortKey(a) - sortKey(b)) || (b.id - a.id);
+}
+function compararAlfabetico(a, b) {
+  return (a.pelicula || "").trim().localeCompare((b.pelicula || "").trim(), "es", { sensitivity: "base", numeric: true })
+    || compararManual(a, b);
+}
+
+// Modo de orden de ESTE ordenador (se recuerda en él, no se comparte):
+//   "manual" → el de arrastrar (campo "orden", compartido por todos)
+//   "alfa"   → botón "A–Z": por título, sin distinguir mayúsculas ni tildes
+// El modo alfabético no toca el orden manual: al apagarlo vuelve tal cual.
+let modoOrden = "manual";
+try { if (localStorage.getItem("orden_lista") === "alfa") modoOrden = "alfa"; } catch(e) {}
+
+// Pulsar el botón activa su orden; pulsarlo otra vez vuelve al manual.
+function setModoOrden(modo) {
+  modoOrden = modoOrden === modo ? "manual" : modo;
+  try { localStorage.setItem("orden_lista", modoOrden); } catch(e) {}
+  aplicarModoOrden();
+  render();
+  showToast(modoOrden === "alfa" ? "A–Z Lista en orden alfabético" : "Orden manual (el de arrastrar)");
+}
+function aplicarModoOrden() {
+  document.body.classList.toggle("orden-auto", modoOrden !== "manual");
+  const ba = document.getElementById("btnOrdenAlfa");
+  if (ba) ba.classList.toggle("active", modoOrden === "alfa");
+}
+
+// Devuelve las filas en el orden en que se ven: primero la fila vacía
+// ("Nueva película…"), luego las demás según el modo de orden.
 function getSorted() {
   const empty  = rows.filter(r => r.isEmpty);
   const filled = rows.filter(r => !r.isEmpty)
-    .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+    .sort(modoOrden === "alfa" ? compararAlfabetico : compararManual);
   return [...empty, ...filled];
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ARRASTRAR FILAS PARA ORDENARLAS
+// Se hace con "pointer events", que funcionan igual con ratón y con dedo
+// (el arrastrar y soltar nativo del navegador no va bien en móvil).
+//
+// Cómo se ve:
+//  · Una COPIA de la fila ("fantasma") va pegada al cursor o al dedo.
+//  · En la lista queda su HUECO (recuadro discontinuo) marcando dónde caerá.
+//  · Las demás filas se deslizan para dejarle sitio.
+//
+// Por dentro, la fila original (el hueco) nunca se mueve de sitio en la
+// página: se mueven las demás a su alrededor. Si se moviera ella misma, el
+// navegador podría "soltarla" a mitad de gesto en pantallas táctiles.
+// Al soltar se calcula el nuevo orden y se guarda solo la fila movida.
+//
+// Mientras hay una fila agarrada (drag ≠ null), ni el tiempo real ni la
+// recarga automática redibujan la lista: la soltarían a medio camino.
+// ═══════════════════════════════════════════════════════════════════════════
+
+let drag = null;
+
+function dragHandleHTML(id) {
+  return `<span class="drag-handle" title="Arrastra para ordenar"
+    onpointerdown="startDrag(event,${id})">
+    <svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true">
+      <circle cx="2.5" cy="2.5" r="1.5"/><circle cx="7.5" cy="2.5" r="1.5"/>
+      <circle cx="2.5" cy="8"   r="1.5"/><circle cx="7.5" cy="8"   r="1.5"/>
+      <circle cx="2.5" cy="13.5" r="1.5"/><circle cx="7.5" cy="13.5" r="1.5"/>
+    </svg></span>`;
+}
+
+// Elementos "fila" de un contenedor: <tr> en la tabla, tarjetas en el móvil.
+function itemsDe(container) {
+  return [...container.children].filter(el =>
+    el.classList.contains("main-row") || el.classList.contains("card-m"));
+}
+function esVacio(el) {
+  return el.classList.contains("empty-row") || el.classList.contains("empty-card");
+}
+
+function startDrag(e, id) {
+  if (drag || modoOrden !== "manual") return;
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const item = e.currentTarget.closest("tr.main-row, .card-m");
+  if (!item) return;
+  const container = item.parentNode;
+
+  ocultarPopover();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+
+  const r = item.getBoundingClientRect();
+  drag = {
+    id, item, container,
+    y: e.clientY,
+    agarreY: e.clientY - r.top,   // a qué altura de la fila se ha cogido
+    ordenInicial: itemsDe(container).map(el => el.dataset.id).join(","),
+    ghost: crearFantasma(item, r),
+    raf: null,
+  };
+  item.classList.add("drag-placeholder");
+  document.body.classList.add("is-dragging");
+  moverFantasma();
+  vibrar(12);
+
+  document.addEventListener("pointermove",   onDragMove);
+  document.addEventListener("pointerup",     endDrag);
+  document.addEventListener("pointercancel", endDrag);
+  drag.raf = requestAnimationFrame(autoScrollDrag);
+}
+
+// Crea la copia flotante de la fila. En la tabla hay que envolverla en una
+// tabla propia con los mismos anchos de columna; en móvil basta con copiar
+// la tarjeta.
+function crearFantasma(item, r) {
+  const copia = item.cloneNode(true);
+  copia.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+
+  let ghost;
+  if (item.tagName === "TR") {
+    const anchos = [...item.children].map(td => td.getBoundingClientRect().width);
+    [...copia.children].forEach((td, i) => { td.style.width = anchos[i] + "px"; });
+    const tabla = document.createElement("table");
+    const tb = document.createElement("tbody");
+    tb.appendChild(copia);
+    tabla.appendChild(tb);
+    ghost = document.createElement("div");
+    ghost.appendChild(tabla);
+  } else {
+    ghost = copia;
+  }
+  ghost.classList.add("drag-ghost");
+  ghost.style.width = r.width + "px";
+  ghost.style.left  = r.left + "px";
+  ghost.style.top   = r.top + "px";
+  document.body.appendChild(ghost);
+  return ghost;
+}
+
+// La copia sigue al puntero en vertical; en horizontal se queda en su sitio.
+function moverFantasma() {
+  drag.ghost.style.top = (drag.y - drag.agarreY) + "px";
+}
+
+function onDragMove(e) {
+  if (!drag) return;
+  e.preventDefault();
+  drag.y = e.clientY;
+  moverFantasma();
+  recolocarDrag();
+}
+
+// Posición "real" de una fila, sin contar la animación de deslizamiento
+// que pueda tener a medias (así no da tirones).
+function topReal(el) {
+  return el.offsetParent.getBoundingClientRect().top + el.offsetTop;
+}
+
+// El hueco va justo antes de la primera fila cuya mitad quede por debajo
+// del centro de la copia flotante.
+function recolocarDrag() {
+  const { item, container, ghost } = drag;
+  const centro = drag.y - drag.agarreY + ghost.offsetHeight / 2;
+  let target = null;
+  for (const el of itemsDe(container)) {
+    if (el === item || esVacio(el)) continue;   // la fila vacía siempre se queda arriba
+    if (topReal(el) + el.offsetHeight / 2 > centro) { target = el; break; }
+  }
+  moverDraggedAntesDe(target);
+}
+
+// Deja el hueco justo antes de "target" (o al final si es null) moviendo
+// las filas de alrededor, nunca el hueco. Las que cambian de sitio se
+// deslizan suavemente hasta su nueva posición.
+function moverDraggedAntesDe(target) {
+  const { item: D, container: C } = drag;
+  const kids = [...C.children];
+  const iD = kids.indexOf(D);
+  const iT = target ? kids.indexOf(target) : kids.length;
+  if (iT === iD || iT === iD + 1 || iT < 0) return;
+
+  const antes = new Map();
+  kids.forEach(el => { if (el !== D) antes.set(el, el.getBoundingClientRect().top); });
+
+  if (iT > iD) {
+    for (let k = iD + 1; k < iT; k++) C.insertBefore(kids[k], D);
+  } else {
+    const ref = D.nextSibling;
+    for (let k = iT; k < iD; k++) C.insertBefore(kids[k], ref);
+  }
+
+  antes.forEach((topAntes, el) => {
+    el.style.transition = "none";
+    el.style.transform  = "";
+    const delta = topAntes - el.getBoundingClientRect().top;
+    if (!delta) return;
+    el.style.transform = `translateY(${delta}px)`;
+    el.getBoundingClientRect();               // fuerza al navegador a aplicar el punto de partida
+    el.style.transition = "transform 160ms ease";
+    el.style.transform  = "";
+  });
+}
+
+// Si el puntero se acerca al borde de la pantalla, la página se desplaza
+// sola, para poder llevar una fila de arriba abajo en listas largas.
+function autoScrollDrag() {
+  if (!drag) return;
+  const borde = 70;
+  let dy = 0;
+  if (drag.y < borde) dy = -Math.ceil((borde - drag.y) / 4);
+  else if (drag.y > window.innerHeight - borde) dy = Math.ceil((drag.y - (window.innerHeight - borde)) / 4);
+  if (dy) { window.scrollBy(0, dy); recolocarDrag(); }
+  drag.raf = requestAnimationFrame(autoScrollDrag);
+}
+
+function endDrag() {
+  if (!drag) return;
+  cancelAnimationFrame(drag.raf);
+  document.removeEventListener("pointermove",   onDragMove);
+  document.removeEventListener("pointerup",     endDrag);
+  document.removeEventListener("pointercancel", endDrag);
+  document.body.classList.remove("is-dragging");
+  if (drag.ghost) drag.ghost.remove();
+
+  const { id, container, ordenInicial } = drag;
+  const items = itemsDe(container);
+  const ordenFinal = items.map(el => el.dataset.id).join(",");
+  const ids = items.filter(el => !esVacio(el)).map(el => Number(el.dataset.id));
+  drag = null;
+
+  if (ordenFinal !== ordenInicial) aplicarNuevoOrden(id, ids);
+  render();
+}
+
+// Calcula el nuevo "orden" de la fila movida a partir de sus vecinas.
+// Con la lista filtrada, las vecinas son las que se ven: la película queda
+// entre esas dos, y las ocultas no se mueven.
+function aplicarNuevoOrden(id, ids) {
+  const row = rows.find(r => r.id === id);
+  const pos = ids.indexOf(id);
+  if (!row || pos < 0) return;
+  const porId = i => rows.find(r => r.id === i);
+  const prev = pos > 0 ? porId(ids[pos - 1]) : null;
+  const next = pos < ids.length - 1 ? porId(ids[pos + 1]) : null;
+  let kp = prev ? sortKey(prev) : null;
+  let kn = next ? sortKey(next) : null;
+
+  // Si dos vecinas están ya pegadísimas (tras muchísimos arrastres en el
+  // mismo hueco), se renumera toda la lista 0, 1, 2… y se recalcula.
+  // Es el único caso en que se guardan todas las películas de golpe.
+  if (kp !== null && kn !== null && !(kn - kp > 1e-6)) {
+    rows.filter(r => !r.isEmpty && r.id !== id).sort(compararManual)
+      .forEach((r, i) => { r.orden = i; pendingRowIds.add(r.id); });
+    kp = sortKey(prev); kn = sortKey(next);
+  }
+
+  if (kp !== null && kn !== null) row.orden = (kp + kn) / 2;
+  else if (kp !== null)           row.orden = kp + 1;
+  else if (kn !== null)           row.orden = kn - 1;
+  else return;
+
+  scheduleSave(id);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1909,7 +2291,8 @@ function render() {
     if (!row.isEmpty && !rowMatchesFilters(row)) return;
 
     const tr = document.createElement("tr");
-    if (row.isEmpty) tr.classList.add("empty-row");
+    tr.className = "main-row" + (row.isEmpty ? " empty-row" : "");
+    tr.dataset.id = row.id;
 
     const rowNum  = row.isEmpty ? "" : filled.indexOf(row) + 1;
     const fmt     = FMT_STATES[row.fmt];
@@ -1919,6 +2302,7 @@ function render() {
     const [dateDay, dateTime] = dateStr ? dateStr.split(" ") : ["",""];
 
     tr.innerHTML = `
+      <td class="drag-cell">${row.isEmpty ? "" : dragHandleHTML(row.id)}</td>
       <td class="date-cell center">
         ${dateDay  ? `<span class="date-day">${dateDay}</span>`   : ""}
         ${dateTime ? `<span class="date-time">${dateTime}</span>` : ""}
@@ -2071,8 +2455,10 @@ function renderMobile() {
 
     const card = document.createElement("div");
     card.className = "card-m" + (row.isEmpty ? " empty-card" : "");
+    card.dataset.id = row.id;
     card.innerHTML = `
       <div class="card-m-top">
+        ${row.isEmpty ? "" : `<div class="card-m-drag">${dragHandleHTML(row.id)}</div>`}
         <div class="card-m-date">
           <span>${parts[0]}</span>
           <span>${parts[1]}</span>
@@ -2149,28 +2535,74 @@ function exportBackup() {
   showToast("✓ Backup exportado correctamente");
 }
 
-// Lee un archivo JSON exportado previamente y restaura los datos.
-// Sobrescribe los datos actuales con los del archivo importado.
+// Lee un archivo JSON (del botón Exportar o de la copia semanal automática)
+// y RESTAURA la lista a como estaba en esa copia.
+//
+// Hasta la v1.18 esto solo cambiaba los datos en ESTE navegador: no se subían
+// a Supabase y a los 15 segundos la recarga automática los volvía a pisar,
+// así que en la práctica restaurar no servía. Desde la v1.19:
+//   1. Pide confirmación, porque cambia la lista de TODOS los dispositivos.
+//   2. Antes de tocar nada, descarga una copia de cómo está la lista ahora,
+//      por si se ha elegido el archivo equivocado.
+//   3. Sustituye la lista y la sube entera a Supabase. Las películas que no
+//      estén en la copia se borran de la base de datos.
 function importBackup(input) {
   const file = input.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = async function(e) {
+    input.value = "";   // permite volver a elegir el mismo archivo más tarde
+    let imported, fechaCopia;
     try {
       const data = JSON.parse(e.target.result);
-      const imported = (data.rows || data).map(migrateRow);
-      if (!Array.isArray(imported) || imported.length === 0) throw new Error("Formato inválido");
-      rows = deduplicateRows(imported.filter(r => !r.isEmpty));
-      nextId = Math.max(...rows.map(r => r.id || 0), 0) + 1;
-      addEmptyRow();
-      saveLocal();
-      render();
-      showToast("✓ " + imported.length + " películas restauradas");
-      closeHelp();
+      const lista = Array.isArray(data) ? data : data.rows;
+      if (!Array.isArray(lista)) throw new Error("el archivo no es una copia de la lista");
+      imported = lista.map(migrateRow).filter(r => !r.isEmpty);
+      if (imported.length === 0) throw new Error("la copia no contiene películas");
+      fechaCopia = data.date ? new Date(data.date) : null;
     } catch(err) {
       showToast("⚠ Error al importar: " + err.message);
+      return;
     }
-    input.value = "";
+
+    const cuando = (fechaCopia && !isNaN(fechaCopia))
+      ? fechaCopia.toLocaleDateString("es-ES", { day:"numeric", month:"long", year:"numeric" })
+      : "fecha desconocida";
+    const conectado = !!(supabaseUrl && supabaseKey);
+
+    const aviso = conectado
+      ? `Vas a restaurar la copia del ${cuando} (${imported.length} películas).\n\n` +
+        `Esto cambia la lista en TODOS los dispositivos. Las películas que no estén ` +
+        `en la copia se borrarán.\n\n` +
+        `Antes se descargará una copia de cómo está la lista ahora, por si acaso.\n\n¿Continuar?`
+      : `Vas a restaurar la copia del ${cuando} (${imported.length} películas) en este navegador.\n\n¿Continuar?`;
+    if (!confirm(aviso)) return;
+
+    // Red de seguridad: copia del estado actual antes de sustituirlo
+    if (rows.some(r => !r.isEmpty)) exportBackup();
+
+    rows   = deduplicateRows(imported);
+    nextId = Math.max(...rows.map(r => r.id || 0), 0) + 1;
+    addEmptyRow();
+    saveLocal();
+    render();
+    closeHelp();
+
+    if (!conectado) {
+      showToast("✓ " + rows.filter(r => !r.isEmpty).length + " películas restauradas");
+      return;
+    }
+
+    // setPendingState() impide que la recarga automática o un cambio en tiempo
+    // real pisen la lista restaurada mientras se sube.
+    // Con pendingRowIds vacío, syncToSheets() sube TODAS las filas y borra
+    // de Supabase las que no están en la lista.
+    setPendingState();
+    pendingRowIds.clear();
+    clearTimeout(saveTimer);
+    const ok = await syncToSheets();
+    if (ok) showToast("✓ Copia restaurada en todos los dispositivos (" + rows.filter(r => !r.isEmpty).length + " películas)");
+    else    showToast("⚠ No se pudo subir la copia a Supabase. Vuelve a importarla cuando haya conexión.");
   };
   reader.readAsText(file);
 }
@@ -2368,13 +2800,9 @@ function commitPelicula(id, value) {
   if (!row) return;
   row.pelicula = value;
   const wasEmpty = row.isEmpty;
-  if (wasEmpty && value.trim()) {
-    row.isEmpty = false;
-    row.date    = new Date().toISOString();
-    if (!rows.some(r => r.isEmpty)) addEmptyRow();
-  }
+  if (wasEmpty && value.trim()) activarFila(row);
   if (!value.trim() && !wasEmpty && !row.archivo && row.fmt === 0 && row.proj.every(p => p === 0)) {
-    row.isEmpty = true; row.date = null;
+    row.isEmpty = true; row.date = null; row.orden = null;
     const empties = rows.filter(r => r.isEmpty);
     if (empties.length > 1) empties.slice(1).forEach(r => { rows = rows.filter(x => x.id !== r.id); });
   }
@@ -2391,10 +2819,7 @@ function cycleEnc(id) {
   const row = rows.find(r => r.id === id);
   if (!row) return;
   row.enc = ((row.enc || 0) + 1) % 3;
-  if (row.isEmpty && row.enc !== 0) {
-    row.isEmpty = false; row.date = new Date().toISOString();
-    if (!rows.some(r => r.isEmpty)) addEmptyRow();
-  }
+  if (row.isEmpty && row.enc !== 0) activarFila(row);
   render(); scheduleSave(id);
 }
 
@@ -2403,10 +2828,7 @@ function cycleFmt2(id) {
   const row = rows.find(r => r.id === id);
   if (!row) return;
   row.fmt2 = ((row.fmt2 || 0) + 1) % 4;
-  if (row.isEmpty && row.fmt2 !== 0) {
-    row.isEmpty = false; row.date = new Date().toISOString();
-    if (!rows.some(r => r.isEmpty)) addEmptyRow();
-  }
+  if (row.isEmpty && row.fmt2 !== 0) activarFila(row);
   render(); scheduleSave(id);
 }
 
@@ -2465,10 +2887,7 @@ function cycleFmt(id) {
   const row = rows.find(r => r.id === id);
   if (!row) return;
   row.fmt = (row.fmt + 1) % 4;
-  if (row.isEmpty && row.fmt !== 0) {
-    row.isEmpty = false; row.date = new Date().toISOString();
-    if (!rows.some(r => r.isEmpty)) addEmptyRow();
-  }
+  if (row.isEmpty && row.fmt !== 0) activarFila(row);
   render(); scheduleSave(id);
 }
 
@@ -2615,6 +3034,7 @@ document.addEventListener("keydown", (e) => {
 
 initTheme();
 initDistribuidora();
+aplicarModoOrden();
 initSupabase();
 if (supabaseUrl && supabaseKey) { setSyncStatus("syncing","Conectando…"); loadFromSheets(); }
 else                            { setSyncStatus("local","Sin conectar");  loadLocal(); }

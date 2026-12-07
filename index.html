@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Ingestas — Cines Babel · v1.23</title>
+  <title>Ingestas — Cines Babel · v1.24</title>
   <link rel="icon" href="icon.png?v=2"/>
   <link rel="apple-touch-icon" href="icon.png?v=2"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
@@ -1301,7 +1301,7 @@
         </div>
         <div class="help-row">
           <div class="help-dot" style="background:var(--p-falta);"></div>
-          <span><strong style="color:var(--text);">Azul</strong> — Falta. Esa sala necesita la película y aún no está ingestada. Mantén el botón pulsado <strong style="color:var(--text);">~0,6 s</strong>: verás que se pone azul sin soltar. Suéltalo ahí.</span>
+          <span><strong style="color:var(--text);">Azul</strong> — Falta. Esa sala necesita la película y aún no está ingestada. Mantén el botón pulsado <strong style="color:var(--text);">~0,6 s</strong>: verás que se pone azul sin soltar. Suéltalo ahí.<br/>Con el filtro <strong style="color:var(--text);">Falta</strong> pulsado, un clic en una sala azul la pone directamente en <strong style="color:var(--text);">amarillo</strong> (Copiando), sin pasar por el rojo.</span>
         </div>
         <div class="help-row">
           <div class="help-dot" style="background:var(--p-err);"></div>
@@ -1331,7 +1331,7 @@
 
         <div class="help-row" style="margin-top:10px;">
           <span style="font-size:0.82rem;margin-top:1px;">🔍</span>
-          <span><strong style="color:var(--text);">Buscador</strong> — Filtra filas en tiempo real por título, soporte, formato, encriptación, notas, distribuidora, archivo o estado de sala. Por ejemplo, escribe "scope" para ver todas las películas en ese formato, o "listo" para ver las completamente copiadas.<br/><strong style="color:var(--text);">Varias películas a la vez:</strong> sepáralas con comas. Escribir <em>grazia, balearic, tafiti</em> muestra las tres de golpe. Sirve para repasar de una tacada una lista de títulos que te hayan pasado.<br/><strong style="color:var(--text);">Nombres de "Otro":</strong> cada nombre escrito en un soporte "Otro" aparece solo como botón naranja en la barra de filtros, con el número de películas que tiene. El botón "Otro" a secas muestra las que no tienen nombre. Escribirlo igual con otras mayúsculas o espacios cuenta como el mismo.</span>
+          <span><strong style="color:var(--text);">Buscador</strong> — Filtra filas en tiempo real por título, soporte, formato, encriptación, notas, distribuidora, archivo o estado de sala. Por ejemplo, escribe "scope" para ver todas las películas en ese formato, o "listo" para ver las completamente copiadas.<br/><strong style="color:var(--text);">Botones de estado:</strong> No copiado, Copiando, Listo, Falta y Error se pueden pulsar <strong style="color:var(--text);">varios a la vez</strong> y se suman: Falta + Copiando muestra las películas que tienen alguna sala en azul o en amarillo. Mientras hay uno pulsado, la película en la que cambias una sala <strong style="color:var(--text);">se queda en la lista</strong> aunque ya no cumpla el filtro, hasta que cambies los filtros o la búsqueda.<br/><strong style="color:var(--text);">Varias películas a la vez:</strong> sepáralas con comas. Escribir <em>grazia, balearic, tafiti</em> muestra las tres de golpe. Sirve para repasar de una tacada una lista de títulos que te hayan pasado.<br/><strong style="color:var(--text);">Nombres de "Otro":</strong> cada nombre escrito en un soporte "Otro" aparece solo como botón naranja en la barra de filtros, con el número de películas que tiene. El botón "Otro" a secas muestra las que no tienen nombre. Escribirlo igual con otras mayúsculas o espacios cuenta como el mismo.</span>
         </div>
 
         <div class="help-row" style="margin-top:10px;">
@@ -1371,7 +1371,7 @@
       <!-- CRÉDITOS -->
       <div class="help-credits">
         <strong>Lista de Ingestas — Cines Babel</strong><br>
-        Versión actual: <strong>v1.23</strong><br>
+        Versión actual: <strong>v1.24</strong><br>
         Diseño y desarrollo por <strong>Pablo Goitia</strong>
       </div>
 
@@ -1417,7 +1417,7 @@
 <div class="toast" id="toast"></div>
 <div class="popover" id="popover"></div>
 
-<footer>v1.23 · Diseño por Pablo Goitia</footer>
+<footer>v1.24 · Diseño por Pablo Goitia</footer>
 
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1437,11 +1437,27 @@ function initTheme() {
 // ═══════════════════════════════════════════════════════════════════════════
 // FILTROS POR BOTÓN
 // activeFilters guarda qué filtro está activo en cada categoría.
-// soporte, enc, fmt y estado admiten un solo valor activo a la vez.
+// soporte, enc y fmt admiten un solo valor activo a la vez.
 // sala admite varios valores simultáneos (multi-selección).
+// estado también admite varios desde la v1.24 (p. ej. Falta + Copiando),
+// y se suman: aparece la película que tenga alguna sala en cualquiera de ellos.
 // ═══════════════════════════════════════════════════════════════════════════
 
-const activeFilters = { soporte: null, enc: null, fmt: null, estado: null, disco: null, remotoTipo: null, sala: new Set() };
+const activeFilters = { soporte: null, enc: null, fmt: null, estado: new Set(), disco: null, remotoTipo: null, sala: new Set() };
+
+// Grupos de filtro en los que se pueden pulsar varios botones a la vez
+const FILTROS_MULTIPLES = ["sala", "estado"];
+
+// ── PELÍCULAS RETENIDAS (v1.24) ──
+// Con un filtro de estado activo (p. ej. Falta), al tocar una sala de una
+// película esta puede dejar de cumplir el filtro y desaparecer de golpe de
+// la lista. Para que no se pierda, la película que se toca se queda en
+// pantalla hasta que se cambia el filtro o la búsqueda.
+const filasRetenidas = new Set();
+function soltarRetenidas() { filasRetenidas.clear(); }
+function retenerSiHayFiltroEstado(id) {
+  if (activeFilters.estado.size > 0) filasRetenidas.add(id);
+}
 
 // ── BOTONES DE SMARTJOG Y DCPREADY (v1.22) ──
 // Solo aparecen si alguna película tiene ese subtipo de Remoto.
@@ -1461,6 +1477,7 @@ function renderChipsRemoto() {
       ${REMOTO_TIPOS[i].label}<span class="fc-n">${cuenta[i]}</span></div>`).join("");
 }
 function toggleRemotoTipo(i) {
+  soltarRetenidas();
   activeFilters.remotoTipo = activeFilters.remotoTipo === i ? null : i;
   if (activeFilters.remotoTipo !== null) {
     // No se combina con otro tipo de soporte ni con un nombre de "Otro"
@@ -1514,6 +1531,7 @@ function renderChipsDiscos() {
   cont._discos = discos;
 }
 function toggleDisco(el) {
+  soltarRetenidas();
   const d = (document.getElementById("chipsDiscos")._discos || [])[Number(el.dataset.i)];
   if (!d) return;
   activeFilters.disco = activeFilters.disco === d.clave ? null : d.clave;
@@ -1531,13 +1549,14 @@ function toggleDisco(el) {
 // Si el filtro ya estaba activo, lo desactiva (toggle).
 // Para salas permite seleccionar varias a la vez.
 function toggleFilter(group, value, el) {
-  if (group === 'sala') {
-    // Multi-select for sala
-    if (activeFilters.sala.has(value)) {
-      activeFilters.sala.delete(value);
+  soltarRetenidas();
+  if (FILTROS_MULTIPLES.includes(group)) {
+    // Salas y estados: se pueden pulsar varios a la vez
+    if (activeFilters[group].has(value)) {
+      activeFilters[group].delete(value);
       el.classList.remove("active");
     } else {
-      activeFilters.sala.add(value);
+      activeFilters[group].add(value);
       el.classList.add("active");
     }
   } else {
@@ -1615,11 +1634,13 @@ function rowMatchesFilters(row) {
     const fKey = FMT2_STATES[row.fmt2 || 0].key;
     if (fKey !== activeFilters.fmt) return false;
   }
-  // Estado sala — muestra si AL MENOS UNA sala tiene ese estado
-  if (activeFilters.estado) {
+  // Estado sala — muestra si AL MENOS UNA sala está en ALGUNO de los
+  // estados pulsados (Falta + Copiando = las que tienen azul o amarillo).
+  // Las películas retenidas (ver filasRetenidas) se saltan esta condición.
+  if (activeFilters.estado.size > 0 && !filasRetenidas.has(row.id)) {
     const stateMap = { nocopiado: 0, copiando: 1, listo: 2, falta: 3, error: 4 };
-    const target = stateMap[activeFilters.estado];
-    if (!(row.proj || []).some(p => p === target)) return false;
+    const buscados = [...activeFilters.estado].map(e => stateMap[e]);
+    if (!(row.proj || []).some(p => buscados.includes(p))) return false;
   }
   // Sala específica — multi-select, muestra si TODAS las salas seleccionadas están en copiando (1) o listo (2)
   if (activeFilters.sala.size > 0) {
@@ -1636,7 +1657,7 @@ function rowMatchesFilters(row) {
 function updateSearchCount() {
   const countEl  = document.getElementById("searchCount");
   const clearBtn = document.getElementById("clearSearch");
-  const hasFilters = Object.entries(activeFilters).some(([k,v]) => k === 'sala' ? v.size > 0 : v !== null);
+  const hasFilters = Object.entries(activeFilters).some(([k,v]) => FILTROS_MULTIPLES.includes(k) ? v.size > 0 : v !== null);
   if (searchQuery || hasFilters) {
     const matches = rows.filter(r => !r.isEmpty && matchesSearch(r) && rowMatchesFilters(r)).length;
     countEl.textContent = `${matches} resultado${matches !== 1 ? "s" : ""}`;
@@ -1661,6 +1682,7 @@ let searchQuery = "";
 let searchTerms = [];
 
 function applySearch(value) {
+  soltarRetenidas();
   searchQuery = value.trim().toLowerCase();
   // Separa por comas, quita espacios sobrantes y descarta términos vacíos
   // (así "grazia, , balearic," funciona igual que "grazia, balearic")
@@ -1678,9 +1700,10 @@ function clearSearch() {
   document.getElementById("searchInput").value = "";
   // Clear all active filters
   Object.keys(activeFilters).forEach(g => {
-    if (g === 'sala') activeFilters[g] = new Set();
+    if (FILTROS_MULTIPLES.includes(g)) activeFilters[g] = new Set();
     else activeFilters[g] = null;
   });
+  soltarRetenidas();
   document.querySelectorAll(".filter-chip.active").forEach(el => el.classList.remove("active"));
   document.getElementById("searchCount").style.display = "none";
   document.getElementById("clearSearch").style.display = "none";
@@ -1966,7 +1989,7 @@ const ENC_STATES = [
 // Versión de la herramienta. Se usa al exportar la copia de seguridad.
 // OJO: al subir de versión hay que cambiarla también en el <title> de
 // arriba, en los créditos del modal de ayuda y en el pie de página.
-const APP_VERSION = "v1.23";
+const APP_VERSION = "v1.24";
 // Se muestra en la cabecera, junto al título
 document.getElementById("headerVersion").textContent = APP_VERSION;
 
@@ -3237,10 +3260,16 @@ function attachProjListeners(btn, rowId, idx) {
 // Rojo (0) → Amarillo (1) → Verde (2) → Rojo (0)
 // Si está en Falta (3) o Error (4), el clic corto lo devuelve a Rojo
 // y borra la nota de error si la hubiera.
+// Excepción (v1.24): con el filtro Falta pulsado, una sala en Falta pasa
+// directamente a Amarillo (Copiando): se está repasando lo que falta para
+// ponerlo a copiar, y el rojo obligaba a dar dos clics más.
 function cycleProj(id, idx) {
   const row = rows.find(r => r.id === id);
   if (!row) return;
-  if (row.proj[idx] >= 3) {
+  retenerSiHayFiltroEstado(id);
+  if (row.proj[idx] === 3 && activeFilters.estado.has("falta")) {
+    row.proj[idx] = 1;
+  } else if (row.proj[idx] >= 3) {
     row.proj[idx] = 0;
     if (!row.projErr) row.projErr = ["","","","",""];
     row.projErr[idx] = "";
@@ -3257,6 +3286,7 @@ function cycleProj(id, idx) {
 function setProjEstado(id, idx, estado) {
   const row = rows.find(r => r.id === id);
   if (!row) return;
+  retenerSiHayFiltroEstado(id);
   row.proj[idx] = estado;
   if (!row.projErr) row.projErr = ["","","","",""];
   if (estado !== 4) row.projErr[idx] = "";

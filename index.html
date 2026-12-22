@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Ingestas — Cines Babel · v1.24</title>
+  <title>Ingestas — Cines Babel · v1.26</title>
   <link rel="icon" href="icon.png?v=2"/>
   <link rel="apple-touch-icon" href="icon.png?v=2"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
@@ -49,6 +49,7 @@
       --ok:         #1f7a3f;  --ok-bg:   #e3f2e8;  --ok-line: #2e9e5b;
       --warn:       #8a5a00;  --warn-bg: #fbf0d6;
       --bad:        #a52a1e;  --bad-bg:  #f8e1dd;
+      --info:       #1d4fb8;  --info-bg: #e0eafc;
     }
 
     body.dark {
@@ -85,6 +86,7 @@
       --ok:         #6fd08f;  --ok-bg:   #1b3324;  --ok-line: #2e9e5b;
       --warn:       #f0c062;  --warn-bg: #3a2f15;
       --bad:        #ff8a7a;  --bad-bg:  #3d1f1b;
+      --info:       #8ab4ff;  --info-bg: #1a2740;
     }
 
     body {
@@ -551,17 +553,41 @@
     .kdm-mini.ok   { color: var(--ok);   background: var(--ok-bg); }
     .kdm-mini.warn { color: var(--warn); background: var(--warn-bg); }
     .kdm-mini.bad  { color: var(--bad);  background: var(--bad-bg); }
+    .kdm-mini.info { color: var(--info); background: var(--info-bg); }   /* aún no vale */
     span.kdm-mini { cursor: default; margin-top: 0; }
     span.kdm-mini:hover { filter: none; box-shadow: none; }
 
     tbody tr.kdm-row, tbody tr.kdm-row:hover { background: var(--accent-dim); }
     tbody tr.kdm-row td { padding: 4px 12px 12px 64px; }
     .kdm-panel {
-      display: flex; flex-direction: column; gap: 9px; max-width: 620px;
+      display: flex; flex-direction: column; gap: 9px; max-width: 1180px;
       background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
       padding: 11px 14px; box-shadow: 0 3px 12px rgba(0,0,0,0.06); cursor: default;
     }
     .kdm-panel-head { display: flex; align-items: center; gap: 8px; }
+    /* Varias KDMs (v1.25): una tarjeta por KDM, una al lado de otra */
+    .kdm-tarjetas { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+    .kdm-tarjeta {
+      flex: 1 1 300px; max-width: 370px; min-width: 0; display: flex; flex-direction: column; gap: 8px;
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 11px;
+    }
+    .kdm-tarjeta .kdm-input { background: var(--surface); }
+    .kdm-tarjeta.caducada { opacity: 0.6; }          /* caducada: atenuada y al final */
+    .kdm-tarjeta.caducada:hover, .kdm-tarjeta.caducada:focus-within { opacity: 1; }
+    .kdm-tarjeta-head { display: flex; align-items: center; gap: 7px; }
+    .kdm-quitar {
+      margin-left: auto; background: transparent; border: none; cursor: pointer;
+      color: var(--text3); font-size: 0.64rem; padding: 2px 5px; border-radius: 5px;
+    }
+    .kdm-quitar:hover { color: var(--bad); background: var(--bad-bg); }
+    .kdm-nueva {
+      flex: 0 0 120px; align-items: center; justify-content: center; text-align: center;
+      background: transparent; border: 1.5px dashed var(--border); cursor: pointer;
+      font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.68rem; font-weight: 700;
+      color: var(--accent); min-height: 60px;
+    }
+    .kdm-nueva:hover { border-color: var(--accent); background: var(--accent-dim); }
     .kdm-panel-titulo {
       font-size: 0.56rem; font-weight: 700; color: var(--text3);
       text-transform: uppercase; letter-spacing: 0.1em;
@@ -603,6 +629,7 @@
     .card-m-kdm { padding: 8px 10px; border-bottom: 1px solid var(--border); background: var(--accent-dim); }
     .card-m-kdm .kdm-panel { box-shadow: none; padding: 10px 11px; }
     @media (max-width: 520px) { .kdm-fechas { grid-template-columns: 1fr; } }
+    @media (max-width: 768px) { .kdm-tarjeta, .kdm-nueva { flex: 1 1 100%; max-width: none; } .kdm-nueva { min-height: 40px; } }
 
     .fmt2-otro-input {
       background: transparent; border: none;
@@ -1269,7 +1296,7 @@
 
         <div class="help-row" style="margin-top:10px;">
           <span class="help-badge" style="background:var(--e-blank);color:var(--text2);">—</span>
-          <span><strong style="color:var(--text);">Encriptación</strong> — Indica si la película requiere KDMs para su reproducción. Haz clic para cambiar entre: sin especificar, <span style="color:#1a6030;font-weight:600;">LIBRE</span> (no encriptada, se puede reproducir directamente) o <span style="color:#801a1a;font-weight:600;">KDMs</span> (encriptada, necesita claves de descifrado antes del estreno).<br/>Debajo de la chapita KDMs aparece el estado de la clave: <span class="kdm-mini warn">KDM pendiente</span> (aún no se ha indicado para qué salas ha llegado), <span class="kdm-mini ok">hasta 12/12 23:59</span>, <span class="kdm-mini warn">caduca 05/12 10:00</span> (quedan menos de 48 h) o <span class="kdm-mini bad">KDM caducada</span>. <strong style="color:var(--text);">Pulsa ese aviso</strong> para desplegar la KDM: para qué salas ha llegado (S1–S5), desde y hasta cuándo es válida, y una nota. Lo rellena también el <strong style="color:var(--text);">Lector de KDMs</strong> cuando le mandas las claves.</span>
+          <span><strong style="color:var(--text);">Encriptación</strong> — Indica si la película requiere KDMs para su reproducción. Haz clic para cambiar entre: sin especificar, <span style="color:#1a6030;font-weight:600;">LIBRE</span> (no encriptada, se puede reproducir directamente) o <span style="color:#801a1a;font-weight:600;">KDMs</span> (encriptada, necesita claves de descifrado antes del estreno).<br/>Debajo de la chapita KDMs aparece el estado de la clave: <span class="kdm-mini warn">KDM pendiente</span> (aún no se ha indicado para qué salas ha llegado), <span class="kdm-mini ok">hasta 12/12 23:59</span>, <span class="kdm-mini info">desde 13/12 00:00</span> (en azul: ha llegado pero todavía no vale), <span class="kdm-mini warn">caduca 05/12 10:00</span> (quedan menos de 48 h) o <span class="kdm-mini bad">KDM caducada</span>. <strong style="color:var(--text);">Pulsa ese aviso</strong> para desplegar la KDM: para qué salas ha llegado (S1–S5), desde y hasta cuándo es válida, y una nota. Lo rellena también el <strong style="color:var(--text);">Lector de KDMs</strong> cuando le mandas las claves.<br/><strong style="color:var(--text);">Varias KDMs:</strong> una película puede tener varias a la vez (p. ej. la tanda de esta semana y la de la siguiente). Con <em>+ Añadir otra KDM</em> se añade otra tarjeta, y con ✕ se quita. El aviso muestra la que vale ahora (o la próxima, si ninguna vale aún). Las caducadas se ven atenuadas y al final, y se quedan hasta que las quitas con ✕. Las nuevas que manda el Lector de KDMs se añaden sin borrar las anteriores.</span>
         </div>
 
         <div class="help-row" style="margin-top:10px;">
@@ -1371,7 +1398,7 @@
       <!-- CRÉDITOS -->
       <div class="help-credits">
         <strong>Lista de Ingestas — Cines Babel</strong><br>
-        Versión actual: <strong>v1.24</strong><br>
+        Versión actual: <strong>v1.26</strong><br>
         Diseño y desarrollo por <strong>Pablo Goitia</strong>
       </div>
 
@@ -1417,7 +1444,7 @@
 <div class="toast" id="toast"></div>
 <div class="popover" id="popover"></div>
 
-<footer>v1.24 · Diseño por Pablo Goitia</footer>
+<footer>v1.26 · Diseño por Pablo Goitia</footer>
 
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1742,7 +1769,7 @@ function filaContiene(row, q) {
   // KDM: su estado ("caducada", "pendiente", "caduca"…) y su nota
   const est = kdmEstado(row);
   if (est && est.texto.toLowerCase().includes(q)) return true;
-  if (row.kdm && (row.kdm.nota || "").toLowerCase().includes(q)) return true;
+  if (kdmLista(row.kdm).some(k => k.nota.toLowerCase().includes(q))) return true;
 
   return false;
 }
@@ -1884,7 +1911,7 @@ function mapSupabaseRow(r) {
     projErr:      r.projerr       || ["","","","",""],
     date:         r.date          || null,
     orden:        typeof r.orden === "number" ? r.orden : null,
-    kdm:          r.kdm && typeof r.kdm === "object" ? r.kdm : null,
+    kdm:          kdmParaGuardar(r.kdm),   // lista de KDMs (v1.25) o null
     isEmpty:      false,
   });
 }
@@ -1989,7 +2016,7 @@ const ENC_STATES = [
 // Versión de la herramienta. Se usa al exportar la copia de seguridad.
 // OJO: al subir de versión hay que cambiarla también en el <title> de
 // arriba, en los créditos del modal de ayuda y en el pie de página.
-const APP_VERSION = "v1.24";
+const APP_VERSION = "v1.26";
 // Se muestra en la cabecera, junto al título
 document.getElementById("headerVersion").textContent = APP_VERSION;
 
@@ -2051,7 +2078,8 @@ function migrateRow(row) {
   // v1.20: posición manual en la lista (null = nunca se ha movido)
   if (typeof row.orden !== "number") row.orden = null;
   // v1.23: KDM { salas:[5 × sí/no], desde, hasta, nota } o null
-  if (!row.kdm || typeof row.kdm !== "object") row.kdm = null;
+  // v1.25: lista de KDMs. Una KDM suelta (copias de v1.23-1.24) se mete en una lista.
+  row.kdm = kdmParaGuardar(row.kdm);
 
   // Migración v1.16 → v1.17:
   // Antes el azul (estado 3) significaba "Error" y llevaba nota.
@@ -2153,7 +2181,7 @@ function rowToRecord(r, conKdm) {
     date:         r.date         || new Date().toISOString(),
     orden:        typeof r.orden === "number" ? r.orden : null,
   };
-  if (conKdm) rec.kdm = r.kdm && typeof r.kdm === "object" ? kdmLeer(r) : null;
+  if (conKdm) rec.kdm = kdmParaGuardar(r.kdm);   // siempre una lista (v1.25) o null
   return rec;
 }
 
@@ -2881,17 +2909,24 @@ function renderMobile() {
 
 // ═══════════════════════════════════════════════════════════════════════════
 // KDM: SALAS Y VALIDEZ (v1.23, traído de Ingestas Mostra)
+// Varias KDMs por película desde la v1.25.
 //
-// Cada película marcada como KDMs guarda en la columna kdm de Supabase:
-//   { salas: [S1..S5 → true/false], desde: "2026-12-05T00:00",
-//     hasta: "2026-12-12T23:59", nota: "" }
+// Cada película marcada como KDMs guarda en la columna kdm de Supabase una
+// LISTA de KDMs (una por cada tanda que manda la distribuidora):
+//   [ { salas: [S1..S5 → true/false], desde: "2026-12-05T00:00",
+//       hasta: "2026-12-12T23:59", nota: "" },
+//     { salas: [...], desde: "2026-12-13T00:00", hasta: "2026-12-31T23:59", nota: "" } ]
 // Las fechas van en HORA LOCAL (Valencia), tal como las escribe el navegador
-// en los campos de fecha y hora. Es exactamente el mismo formato que la
-// Mostra, para que el Lector de KDMs pueda mandar lo mismo a las dos listas.
+// en los campos de fecha y hora.
 //
-// El Lector de KDMs la rellena él solo: escribe en Supabase las columnas
-// kdm y enc (enc = 2 → KDMs) y la lista lo recibe por tiempo real.
-// A mano se rellena pulsando el aviso que aparece bajo la chapita KDMs.
+// Hasta la v1.24 se guardaba UNA sola KDM (el objeto suelto, sin lista),
+// que es también el formato de la Mostra y el que manda el Lector de KDMs.
+// Por eso todo lo que se lee pasa por kdmLista(), que acepta las dos formas.
+//
+// El Lector de KDMs manda una KDM suelta. Para que no borre las que ya
+// había, Supabase tiene un disparador (kdm_acumular, ver el documento de
+// contexto) que la añade a la lista, o la junta con una que tenga las
+// mismas fechas. La lista lo recibe por tiempo real.
 // ═══════════════════════════════════════════════════════════════════════════
 
 const SALAS = [0, 1, 2, 3, 4];
@@ -2912,9 +2947,9 @@ function fmtFechaHora(d) {
   return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
-// Lee la KDM de una película sin modificarla (siempre devuelve la forma completa)
-function kdmLeer(row) {
-  const k = row && row.kdm && typeof row.kdm === "object" ? row.kdm : {};
+// Una KDM con todos sus campos (sin modificar la original)
+function kdmNormal(k) {
+  k = k && typeof k === "object" ? k : {};
   return {
     salas: SALAS.map(i => !!(Array.isArray(k.salas) && k.salas[i])),
     desde: k.desde || "",
@@ -2922,21 +2957,73 @@ function kdmLeer(row) {
     nota:  k.nota  || "",
   };
 }
-function kdmDe(row) { row.kdm = kdmLeer(row); return row.kdm; }
+function kdmVacia(k) {
+  return !k.salas.some(Boolean) && !k.desde && !k.hasta && !k.nota;
+}
 
-// Resumen para el aviso de debajo de la chapita. null si no necesita KDM.
-function kdmEstado(row) {
-  if ((row.enc || 0) !== 2 || row.isEmpty) return null;
-  const k = kdmLeer(row);
-  if (!k.salas.some(Boolean)) return { nivel: "warn", texto: "KDM pendiente" };
-  const ahora = new Date();
+// Lista de KDMs de una película, acepte la forma que acepte la columna:
+// null → [], objeto suelto (v1.23-1.24, Mostra, Lector) → [objeto], lista → lista
+function kdmLista(valor) {
+  if (!valor || typeof valor !== "object") return [];
+  return (Array.isArray(valor) ? valor : [valor]).map(kdmNormal);
+}
+// Para dibujar el panel: siempre al menos una KDM (vacía si no hay ninguna)
+function kdmParaPanel(row) {
+  const l = kdmLista(row.kdm);
+  return l.length ? l : [kdmNormal(null)];
+}
+// Para modificar: deja row.kdm como lista normalizada y la devuelve
+function kdmDe(row) {
+  row.kdm = kdmParaPanel(row);
+  return row.kdm;
+}
+// Lo que se manda a Supabase: la lista sin KDMs vacías, o null
+function kdmParaGuardar(valor) {
+  const l = kdmLista(valor).filter(k => !kdmVacia(k));
+  return l.length ? l : null;
+}
+
+// Estado de UNA KDM. nivel: ok (verde), warn (ámbar), bad (rojo),
+// info (azul: todavía no ha empezado a valer).
+function kdmEstadoUna(k, ahora) {
+  if (!k.salas.some(Boolean)) return { nivel: "warn", texto: "KDM pendiente", tipo: "pendiente" };
   const desde = fechaHoraLocal(k.desde);
   const hasta = fechaHoraLocal(k.hasta);
-  if (hasta && hasta < ahora)                 return { nivel: "bad",  texto: "KDM caducada" };
-  if (hasta && hasta - ahora < 48 * 3600e3)   return { nivel: "warn", texto: "caduca " + fmtFechaHora(hasta) };
-  if (desde && desde > ahora)                 return { nivel: "ok",   texto: "desde " + fmtFechaHora(desde) };
-  if (hasta)                                  return { nivel: "ok",   texto: "hasta " + fmtFechaHora(hasta) };
-  return { nivel: "ok", texto: "KDM recibida" };
+  if (hasta && hasta < ahora)               return { nivel: "bad",  texto: "KDM caducada", tipo: "caducada", hasta };
+  if (desde && desde > ahora)               return { nivel: "info", texto: "desde " + fmtFechaHora(desde), tipo: "futura", desde, hasta };
+  if (hasta && hasta - ahora < 48 * 3600e3) return { nivel: "warn", texto: "caduca " + fmtFechaHora(hasta), tipo: "activa", hasta };
+  if (hasta)                                return { nivel: "ok",   texto: "hasta " + fmtFechaHora(hasta), tipo: "activa", hasta };
+  return { nivel: "ok", texto: "KDM recibida", tipo: "activa", hasta: null };
+}
+
+// Resumen de TODAS las KDMs de la película para el aviso de debajo de la
+// chapita. null si no necesita KDM.
+//   · Si alguna vale ya: la que llega más lejos. Avisa en ámbar si caduca en
+//     menos de 48 h y no hay otra esperando para cuando caduque.
+//   · Si ninguna vale aún pero hay alguna por llegar: azul, "desde …".
+//   · Si todas han caducado: rojo.
+//   · Si no hay ninguna con salas: "KDM pendiente".
+function kdmEstado(row) {
+  if ((row.enc || 0) !== 2 || row.isEmpty) return null;
+  const ahora = new Date();
+  const lista = kdmLista(row.kdm).filter(k => !kdmVacia(k));
+  const n = lista.length;
+  const est = lista.map(k => kdmEstadoUna(k, ahora));
+  const conSalas = est.filter(e => e.tipo !== "pendiente");
+  let r;
+  if (!conSalas.length) r = { nivel: "warn", texto: "KDM pendiente" };
+  else {
+    const activas = conSalas.filter(e => e.tipo === "activa");
+    const futuras = conSalas.filter(e => e.tipo === "futura").sort((a, b) => (a.desde || 0) - (b.desde || 0));
+    if (activas.length) {
+      // La que llega más lejos (sin fecha de fin = la que más)
+      r = activas.reduce((a, b) => (!a.hasta ? a : !b.hasta ? b : (b.hasta > a.hasta ? b : a)));
+      // Caduca pronto pero ya hay otra KDM esperando: no es un aviso
+      if (r.nivel === "warn" && futuras.length) r = { nivel: "ok", texto: "hasta " + fmtFechaHora(r.hasta) };
+    } else if (futuras.length) r = futuras[0];
+    else r = { nivel: "bad", texto: "KDM caducada" };
+  }
+  return { nivel: r.nivel, texto: r.texto, n };
 }
 
 function kdmPanelVisible(row) {
@@ -2944,43 +3031,65 @@ function kdmPanelVisible(row) {
 }
 
 // Aviso de debajo de la chapita KDMs. Al pulsarlo se despliega el panel.
+// Solo un texto: aunque haya varias KDMs, no lleva el número (v1.26).
 function kdmAvisoHTML(row) {
   const est = kdmEstado(row);
   if (!est) return "";
   const abierto = kdmAbiertos.has(row.id);
   return `<button class="kdm-mini ${est.nivel} ${abierto ? "abierto" : ""}" data-kdm-aviso="${row.id}"
     onclick="if(!touchMoved)toggleKdmPanel(${row.id})"
-    title="${abierto ? "Cerrar" : "Ver y editar"} la KDM: salas, desde y hasta cuándo es válida"><span class="kdm-texto">${escHtml(est.texto)}</span><span class="kdm-flecha">▾</span></button>`;
+    title="${abierto ? "Cerrar" : "Ver y editar"} las KDMs: salas, desde y hasta cuándo valen"><span class="kdm-texto">${escHtml(est.texto)}</span><span class="kdm-flecha">▾</span></button>`;
 }
 
-// Panel desplegable. prefix: "d" escritorio, "m" móvil.
+// Panel desplegable: una tarjeta por KDM, una al lado de otra, y una
+// tarjeta más para añadir otra KDM. prefix: "d" escritorio, "m" móvil.
+// Las caducadas van al final (v1.26). Solo cambia el orden en pantalla:
+// cada tarjeta sigue usando su posición real en la lista (n) para editar.
 function kdmPanelHTML(row, prefix) {
-  const k = kdmLeer(row);
-  const est = kdmEstado(row);
+  const lista = kdmParaPanel(row);
   const id = row.id;
+  const ahora = new Date();
+  const varias = lista.length > 1;
+  const caducada = k => kdmEstadoUna(k, ahora).tipo === "caducada";
+  const orden = lista.map((k, n) => n);
+  orden.sort((a, b) => caducada(lista[a]) - caducada(lista[b]) || a - b);
+  const tarjetas = orden.map((n, pos) => {
+    const k = lista[n];
+    const est = kdmEstadoUna(k, ahora);
+    return `<div class="kdm-tarjeta ${est.tipo === "caducada" ? "caducada" : ""}">
+      <div class="kdm-tarjeta-head">
+        <span class="kdm-label">KDM ${varias ? pos + 1 : ""}</span>
+        <span class="kdm-mini ${est.nivel}" data-kdm-estado="${id}-${n}">${escHtml(est.texto)}</span>
+        ${varias || !kdmVacia(k) ? `<button class="kdm-quitar" onclick="quitarKdm(${id},${n})" title="Quitar esta KDM">✕</button>` : ""}
+      </div>
+      <div class="kdm-salas">
+        <span class="kdm-label">Salas</span>
+        ${SALAS.map(s => `<button class="kdm-sala ${k.salas[s] ? "on" : ""}" onclick="toggleKdmSala(${id},${n},${s})"
+          title="${k.salas[s] ? "Hay KDM para" : "Falta KDM para"} la sala ${s + 1}">S${s + 1}</button>`).join("")}
+        <button class="kdm-link" onclick="todasKdmSalas(${id},${n})">${k.salas.every(Boolean) ? "ninguna" : "todas"}</button>
+      </div>
+      <div class="kdm-fechas">
+        <label><span class="kdm-label">Válida desde</span>
+          <input class="kdm-input" type="datetime-local" id="${prefix}kdmdesde-${id}-${n}" value="${escHtml(k.desde)}"
+            onchange="updateKdm(${id},${n},'desde',this.value)"/></label>
+        <label><span class="kdm-label">Hasta</span>
+          <input class="kdm-input" type="datetime-local" id="${prefix}kdmhasta-${id}-${n}" value="${escHtml(k.hasta)}"
+            onchange="updateKdm(${id},${n},'hasta',this.value)"/></label>
+      </div>
+      <input class="kdm-input" type="text" placeholder="Nota (p. ej. pedida a la distribuidora el 28/11)"
+        value="${escHtml(k.nota)}" oninput="updateKdm(${id},${n},'nota',this.value)"/>
+    </div>`;
+  }).join("");
   return `<div class="kdm-panel">
     <div class="kdm-panel-head">
-      <span class="kdm-panel-titulo">KDM · <b>${escHtml(row.pelicula || "")}</b></span>
-      ${est ? `<span class="kdm-mini ${est.nivel}" data-kdm-estado="${id}">${escHtml(est.texto)}</span>` : ""}
+      <span class="kdm-panel-titulo">${varias ? lista.length + " KDMs" : "KDM"} · <b>${escHtml(row.pelicula || "")}</b></span>
       <button class="kdm-cerrar" onclick="toggleKdmPanel(${id})" title="Cerrar">✕</button>
     </div>
-    <div class="kdm-salas">
-      <span class="kdm-label">Recibida para</span>
-      ${SALAS.map(s => `<button class="kdm-sala ${k.salas[s] ? "on" : ""}" onclick="toggleKdmSala(${id},${s})"
-        title="${k.salas[s] ? "Hay KDM para" : "Falta KDM para"} la sala ${s + 1}">S${s + 1}</button>`).join("")}
-      <button class="kdm-link" onclick="todasKdmSalas(${id})">${k.salas.every(Boolean) ? "ninguna" : "todas"}</button>
+    <div class="kdm-tarjetas">
+      ${tarjetas}
+      <button class="kdm-tarjeta kdm-nueva" onclick="anadirKdm(${id})" title="Añadir otra KDM a esta película (p. ej. la siguiente tanda de la distribuidora)">+ Añadir otra KDM</button>
     </div>
-    <div class="kdm-fechas">
-      <label><span class="kdm-label">Válida desde</span>
-        <input class="kdm-input" type="datetime-local" id="${prefix}kdmdesde-${id}" value="${escHtml(k.desde)}"
-          onchange="updateKdm(${id},'desde',this.value)"/></label>
-      <label><span class="kdm-label">Hasta</span>
-        <input class="kdm-input" type="datetime-local" id="${prefix}kdmhasta-${id}" value="${escHtml(k.hasta)}"
-          onchange="updateKdm(${id},'hasta',this.value)"/></label>
-    </div>
-    <input class="kdm-input" type="text" placeholder="Nota (p. ej. pedida a la distribuidora el 28/11)"
-      value="${escHtml(k.nota)}" oninput="updateKdm(${id},'nota',this.value)"/>
-    <div class="kdm-pie">Las horas son las de aquí (Valencia). El Lector de KDMs rellena esto solo al mandarle las claves.</div>
+    <div class="kdm-pie">Las horas son las de aquí (Valencia). El Lector de KDMs añade las KDMs solo al mandarle las claves; si llega una con las mismas fechas que otra, se juntan sus salas.</div>
   </div>`;
 }
 
@@ -2996,39 +3105,75 @@ function kdmCambiada(id) {
   scheduleSave(id);
 }
 
-function toggleKdmSala(id, s) {
+function toggleKdmSala(id, n, s) {
   const row = rows.find(r => r.id === id);
   if (!row) return;
-  const k = kdmDe(row);
+  const k = kdmDe(row)[n];
+  if (!k) return;
   k.salas[s] = !k.salas[s];
   render(); kdmCambiada(id);
 }
-function todasKdmSalas(id) {
+function todasKdmSalas(id, n) {
   const row = rows.find(r => r.id === id);
   if (!row) return;
-  const k = kdmDe(row);
+  const k = kdmDe(row)[n];
+  if (!k) return;
   const todas = k.salas.every(Boolean);
   k.salas = SALAS.map(() => !todas);
   render(); kdmCambiada(id);
 }
 
-// Fechas y nota. No se redibuja la tabla mientras se escribe (se perdería
-// el cursor): solo se actualizan los avisos de estado de esa película.
-function updateKdm(id, campo, valor) {
+// Añade una KDM en blanco al final y pone el cursor en su "desde"
+function anadirKdm(id) {
   const row = rows.find(r => r.id === id);
   if (!row) return;
-  kdmDe(row)[campo] = valor;
+  const lista = kdmDe(row);
+  lista.push(kdmNormal(null));
+  render(); kdmCambiada(id);
+  const n = lista.length - 1;
+  const campo = document.getElementById(`dkdmdesde-${id}-${n}`) || document.getElementById(`mkdmdesde-${id}-${n}`);
+  if (campo && campo.offsetParent) campo.focus();
+}
+
+// Quita una KDM. Si tiene datos, pide confirmación.
+function quitarKdm(id, n) {
+  const row = rows.find(r => r.id === id);
+  if (!row) return;
+  const lista = kdmDe(row);
+  const k = lista[n];
+  if (!k) return;
+  if (!kdmVacia(k)) {
+    const est = kdmEstadoUna(k, new Date());
+    if (!confirm(`¿Quitar esta KDM de «${row.pelicula || "la película"}»?\n(${est.texto})`)) return;
+  }
+  lista.splice(n, 1);
+  if (!lista.length) row.kdm = null;
+  render(); kdmCambiada(id);
+}
+
+// Fechas y nota. No se redibuja la tabla mientras se escribe (se perdería
+// el cursor): solo se actualizan los avisos de estado de esa película.
+function updateKdm(id, n, campo, valor) {
+  const row = rows.find(r => r.id === id);
+  if (!row) return;
+  const k = kdmDe(row)[n];
+  if (!k) return;
+  k[campo] = valor;
   kdmCambiada(id);
   refrescarAvisosKdm(row);
 }
 function refrescarAvisosKdm(row) {
-  const est = kdmEstado(row);
-  if (!est) return;
-  document.querySelectorAll(`[data-kdm-aviso="${row.id}"], [data-kdm-estado="${row.id}"]`).forEach(el => {
-    el.classList.remove("ok", "warn", "bad");
+  const pintar = (el, est) => {
+    el.classList.remove("ok", "warn", "bad", "info");
     el.classList.add(est.nivel);
     const t = el.querySelector(".kdm-texto") || el;
     t.textContent = est.texto;
+  };
+  const est = kdmEstado(row);
+  if (est) document.querySelectorAll(`[data-kdm-aviso="${row.id}"]`).forEach(el => pintar(el, est));
+  const ahora = new Date();
+  kdmParaPanel(row).forEach((k, n) => {
+    document.querySelectorAll(`[data-kdm-estado="${row.id}-${n}"]`).forEach(el => pintar(el, kdmEstadoUna(k, ahora)));
   });
 }
 

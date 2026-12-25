@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Ingestas — Cines Babel · v1.27</title>
+  <title>Ingestas — Cines Babel · v1.28</title>
   <link rel="icon" href="icon.png?v=2"/>
   <link rel="apple-touch-icon" href="icon.png?v=2"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
@@ -652,6 +652,28 @@
     .notas-input:focus { background: var(--focus-bg); }
     .notas-input::placeholder { color: var(--text3); font-size: 0.68rem; }
 
+    /* ── ENLACES EN LAS NOTAS (v1.28) ──
+       Si una nota lleva una dirección web, al lado del campo aparece una
+       píldora con el nombre de la web y una flecha (imdb.com ↗) por cada
+       enlace, que la abre en una pestaña nueva. */
+    /* La píldora va al lado del texto; el texto nunca se queda sin sitio */
+    .notas-celda { display: flex; align-items: center; gap: 4px; min-width: 0; }
+    .notas-celda > input { flex: 1 1 auto; min-width: 70px; }
+    .notas-enlaces { display: flex; gap: 3px; flex: none; }
+    .notas-enlaces:empty { display: none; }
+    .nota-enlace {
+      display: inline-flex; align-items: center; gap: 3px; flex: none;
+      max-width: 110px; padding: 2px 7px 2px 8px; border-radius: 999px;
+      background: var(--accent-dim); color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.6rem; font-weight: 700; line-height: 1.3; text-decoration: none;
+      white-space: nowrap; transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .nota-enlace .nota-enlace-sitio { overflow: hidden; text-overflow: ellipsis; }
+    .nota-enlace .nota-enlace-flecha { flex: none; font-size: 0.66rem; font-weight: 800; }
+    .nota-enlace:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
     /* ── DISTRIBUIDORA ──
        La columna está OCULTA por defecto: solo se consulta una vez por
        semana y el resto del tiempo sería ruido visual.
@@ -1058,6 +1080,8 @@
       -webkit-user-select: text; user-select: text;
     }
     .card-m-field input:focus { color: var(--text); }
+    .card-m-field .notas-celda { flex-wrap: wrap; }
+    .card-m-field .notas-enlaces { flex-wrap: wrap; }
     .card-m-field input::placeholder { color: var(--text3); font-weight: 400; }
     .card-m-salas {
       display: flex; align-items: center;
@@ -1301,7 +1325,7 @@
 
         <div class="help-row" style="margin-top:10px;">
           <span style="font-size:0.82rem;margin-top:1px;">📝</span>
-          <span><strong style="color:var(--text);">Notas</strong> — Campo libre para cualquier anotación relevante sobre la película. Al pasar el ratón por encima se muestra el texto completo si es largo.</span>
+          <span><strong style="color:var(--text);">Notas</strong> — Campo libre para cualquier anotación relevante sobre la película. Al pasar el ratón por encima se muestra el texto completo si es largo. Si pegas una <strong style="color:var(--text);">dirección web</strong> (que empiece por <em>http</em> o <em>www.</em>), al lado aparece una píldora con el nombre de la web, como <span class="nota-enlace" style="vertical-align:middle;"><span class="nota-enlace-sitio">imdb.com</span><span class="nota-enlace-flecha">↗</span></span>, que la abre en una pestaña nueva.</span>
         </div>
 
         <div class="help-row" style="margin-top:10px;">
@@ -1398,7 +1422,7 @@
       <!-- CRÉDITOS -->
       <div class="help-credits">
         <strong>Lista de Ingestas — Cines Babel</strong><br>
-        Versión actual: <strong>v1.27</strong><br>
+        Versión actual: <strong>v1.28</strong><br>
         Diseño y desarrollo por <strong>Pablo Goitia</strong>
       </div>
 
@@ -1444,7 +1468,7 @@
 <div class="toast" id="toast"></div>
 <div class="popover" id="popover"></div>
 
-<footer>v1.27 · Diseño por Pablo Goitia</footer>
+<footer>v1.28 · Diseño por Pablo Goitia</footer>
 
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
@@ -2032,7 +2056,7 @@ const ENC_STATES = [
 // Versión de la herramienta. Se usa al exportar la copia de seguridad.
 // OJO: al subir de versión hay que cambiarla también en el <title> de
 // arriba, en los créditos del modal de ayuda y en el pie de página.
-const APP_VERSION = "v1.27";
+const APP_VERSION = "v1.28";
 // Se muestra en la cabecera, junto al título
 document.getElementById("headerVersion").textContent = APP_VERSION;
 
@@ -2738,6 +2762,7 @@ function render() {
           onclick="event.stopPropagation()"/>
       </td>
       <td>
+        <div class="notas-celda">
         <input class="notas-input ${row.notas?'has-text':''}"
           type="text" placeholder="notas…"
           value="${escHtml(row.notas||'')}"
@@ -2746,6 +2771,8 @@ function render() {
           onblur="if(!this.value)this.classList.remove('has-text')"
           onmouseenter="mostrarPopover(this,'${escHtml(row.notas||'')}')"
           onmouseleave="ocultarPopover()"/>
+        <span class="notas-enlaces" data-notas-enlaces="${row.id}">${enlacesNotaHTML(row.notas)}</span>
+        </div>
       </td>
       <td class="col-distri">
         <input class="distri-input ${row.distribuidora?'has-text':''}"
@@ -2898,8 +2925,11 @@ function renderMobile() {
       <div class="card-m-fields">
         <div class="card-m-field">
           <div class="card-m-field-label">Notas</div>
-          <input type="text" placeholder="—" value="${escHtml(row.notas||"")}"
-            oninput="handleNotasChange(${row.id},this.value)"/>
+          <div class="notas-celda">
+            <input type="text" placeholder="—" value="${escHtml(row.notas||"")}"
+              oninput="handleNotasChange(${row.id},this.value)"/>
+            <span class="notas-enlaces" data-notas-enlaces="${row.id}">${enlacesNotaHTML(row.notas)}</span>
+          </div>
         </div>
         <div class="card-m-field col-distri">
           <div class="card-m-field-label">Distribuidora</div>
@@ -3539,7 +3569,41 @@ function handleNotasChange(id, input) {
     if (value) input.classList.add("has-text");
     else input.classList.remove("has-text");
   }
+  // Botones de enlace: se actualizan al momento, sin redibujar la tabla
+  // (en escritorio y en la tarjeta del móvil)
+  const html = enlacesNotaHTML(value);
+  document.querySelectorAll(`[data-notas-enlaces="${id}"]`).forEach(el => {
+    if (el.innerHTML !== html) el.innerHTML = html;
+  });
   scheduleSave(id);
+}
+
+// ── ENLACES EN LAS NOTAS (v1.28) ──
+// Busca direcciones web en el texto de una nota: las que empiezan por
+// http:// o https://, y también las que empiezan por www. (a esas se les
+// pone https:// delante). Se quitan los signos de puntuación del final
+// ("mira https://ejemplo.com." → https://ejemplo.com). Máximo 3.
+function enlacesEnNota(texto) {
+  const encontrados = String(texto || "").match(/\b(?:https?:\/\/|www\.)[^\s<>"]+/gi) || [];
+  const urls = [];
+  for (let u of encontrados) {
+    u = u.replace(/[.,;:!?)\]}»'”]+$/, "");
+    if (/^www\./i.test(u)) u = "https://" + u;
+    if (u.length > 10 && !urls.includes(u)) urls.push(u);
+  }
+  return urls.slice(0, 3);
+}
+
+// Píldoras «web ↗» que abren cada enlace en una pestaña nueva.
+// (En el móvil, si el dedo se ha deslizado no se abre: era un scroll.)
+function enlacesNotaHTML(texto) {
+  return enlacesEnNota(texto).map(u => {
+    let sitio = u;
+    try { sitio = new URL(u).hostname.replace(/^www\./, ""); } catch (e) {}
+    return `<a class="nota-enlace" href="${escHtml(u)}" target="_blank" rel="noopener noreferrer"
+      title="Abrir ${escHtml(sitio)} en una pestaña nueva"
+      onclick="event.stopPropagation(); if (touchMoved) event.preventDefault();"><span class="nota-enlace-sitio">${escHtml(sitio)}</span><span class="nota-enlace-flecha">↗</span></a>`;
+  }).join("");
 }
 
 // Guarda el contenido del campo Distribuidora al escribir.
